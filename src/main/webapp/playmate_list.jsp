@@ -23,12 +23,18 @@
         <%-- 筛选 + 排序 --%>
         <div class="toolbar">
             <div class="chips">
-                <span class="chip active" data-filter="全部">全部</span>
-                <span class="chip" data-filter="王者荣耀">王者荣耀</span>
-                <span class="chip" data-filter="英雄联盟">英雄联盟</span>
-                <span class="chip" data-filter="和平精英">和平精英</span>
-                <span class="chip" data-filter="原神">原神</span>
-                <span class="chip" data-filter="永劫无间">永劫无间</span>
+                <a class="chip ${empty game ? 'active' : ''}" data-filter="全部"
+                   href="${pageContext.request.contextPath}/playmate/list">全部</a>
+                <a class="chip ${game == '王者荣耀' ? 'active' : ''}" data-filter="王者荣耀"
+                   href="${pageContext.request.contextPath}/playmate/list?game=王者荣耀">王者荣耀</a>
+                <a class="chip ${game == '英雄联盟' ? 'active' : ''}" data-filter="英雄联盟"
+                   href="${pageContext.request.contextPath}/playmate/list?game=英雄联盟">英雄联盟</a>
+                <a class="chip ${game == '和平精英' ? 'active' : ''}" data-filter="和平精英"
+                   href="${pageContext.request.contextPath}/playmate/list?game=和平精英">和平精英</a>
+                <a class="chip ${game == '原神' ? 'active' : ''}" data-filter="原神"
+                   href="${pageContext.request.contextPath}/playmate/list?game=原神">原神</a>
+                <a class="chip ${game == '永劫无间' ? 'active' : ''}" data-filter="永劫无间"
+                   href="${pageContext.request.contextPath}/playmate/list?game=永劫无间">永劫无间</a>
             </div>
             <div class="sorts">
                 <span class="sort-btn active" data-sort="default">综合</span>

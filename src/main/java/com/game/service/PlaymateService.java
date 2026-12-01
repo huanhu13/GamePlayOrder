@@ -80,6 +80,11 @@ public class PlaymateService {
         return playmateDao.listByStatus(1);
     }
 
+    /** 查询审核通过的陪玩师列表，并按游戏名筛选（gameName 为空则查全部） */
+    public List<Playmate> listApproved(String gameName) throws Exception {
+        return playmateDao.listByStatus(1, gameName);
+    }
+
     /** 按状态查询列表（管理员审核页用），status 传 null 查全部 */
     public List<Playmate> listByStatus(Integer status) throws Exception {
         return playmateDao.listByStatus(status);

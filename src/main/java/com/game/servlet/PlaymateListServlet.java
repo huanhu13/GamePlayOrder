@@ -21,7 +21,9 @@ public class PlaymateListServlet extends HttpServlet {
     protected void doGet(HttpServletRequest req, HttpServletResponse resp)
             throws ServletException, IOException {
         try {
-            req.setAttribute("playmateList", playmateService.listApproved());
+            String game = req.getParameter("game");
+            req.setAttribute("game", game == null ? "" : game.trim());
+            req.setAttribute("playmateList", playmateService.listApproved(game));
         } catch (Exception e) {
             req.setAttribute("msg", "查询陪玩师失败：" + e.getMessage());
         }

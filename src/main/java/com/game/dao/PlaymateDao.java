@@ -75,10 +75,25 @@ public class PlaymateDao {
 
     /** 按状态查询列表（联表取昵称），status 传 null 查全部 */
     public List<Playmate> listByStatus(Integer status) throws SQLException {
+        return listByStatus(status, null);
+    }
+
+    /**
+     * 按状态 + 游戏名筛选（联表取昵称）
+     *
+     * <p>gameName 为空表示不筛游戏。游戏名走 PreparedStatement 占位符，
+     * 不做字符串拼接，避免搜索框输入 {@code ' OR '1'='1} 改变 SQL 语义。</p>
+     */
+    public List<Playmate> listByStatus(Integer status, String gameName) throws SQLException {
         StringBuilder sql = new StringBuilder(
                 "SELECT p.*, u.nickname FROM playmate p JOIN user u ON p.user_id = u.id");
-        if (status != null) {
+        boolean hasGame = gameName != null && !gameName.trim().isEmpty();
+        if (status != null && hasGame) {
+            sql.append(" WHERE p.status = ? AND p.game_name = ?");
+        } else if (status != null) {
             sql.append(" WHERE p.status = ?");
+        } else if (hasGame) {
+            sql.append(" WHERE p.game_name = ?");
         }
         sql.append(" ORDER BY p.id DESC");
         Connection conn = null;
@@ -88,8 +103,12 @@ public class PlaymateDao {
         try {
             conn = DBUtil.getConnection();
             ps = conn.prepareStatement(sql.toString());
+            int idx = 1;
             if (status != null) {
-                ps.setInt(1, status);
+                ps.setInt(idx++, status);
+            }
+            if (hasGame) {
+                ps.setString(idx, gameName.trim());
             }
             rs = ps.executeQuery();
             while (rs.next()) {

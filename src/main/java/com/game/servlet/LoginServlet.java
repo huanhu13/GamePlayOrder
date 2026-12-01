@@ -32,7 +32,8 @@ public class LoginServlet extends HttpServlet {
         String password = req.getParameter("password");
         try {
             User user = userService.login(username, password);
-            // 登录成功：写入会话并跳转首页
+            // 登录成功：会话中只保存"够用"的字段，口令摘要不进入会话，避免任何 JSP 取到 password
+            user.setPassword(null);
             HttpSession session = req.getSession();
             session.setAttribute("loginUser", user);
             // 消除过滤器留下的提示信息，避免重复显示
