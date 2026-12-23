@@ -15,7 +15,24 @@
 
     <!-- Servlet 均使用 @WebServlet 注解注册，无需在此配置 -->
 
+    <!-- 会话：30 分钟无操作失效；Cookie 加 HttpOnly，降低 XSS 窃取会话的概率 -->
+    <session-config>
+        <session-timeout>30</session-timeout>
+        <cookie-config>
+            <http-only>true</http-only>
+        </cookie-config>
+        <tracking-mode>COOKIE</tracking-mode>
+    </session-config>
+
     <!-- 全局错误页 -->
+    <error-page>
+        <error-code>400</error-code>
+        <location>/error.jsp</location>
+    </error-page>
+    <error-page>
+        <error-code>403</error-code>
+        <location>/error.jsp</location>
+    </error-page>
     <error-page>
         <error-code>404</error-code>
         <location>/error.jsp</location>

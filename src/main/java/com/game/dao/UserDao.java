@@ -86,6 +86,41 @@ public class UserDao {
         }
     }
 
+    /** 更新用户角色（事务内版本，连接由调用方持有） */
+    public void updateRole(Connection conn, int userId, int role) throws SQLException {
+        String sql = "UPDATE user SET role = ? WHERE id = ?";
+        PreparedStatement ps = null;
+        try {
+            ps = conn.prepareStatement(sql);
+            ps.setInt(1, role);
+            ps.setInt(2, userId);
+            ps.executeUpdate();
+        } finally {
+            if (ps != null) {
+                try {
+                    ps.close();
+                } catch (SQLException ignored) {
+                }
+            }
+        }
+    }
+
+    /** 更新口令摘要（历史 MD5 登录成功后升级为 PBKDF2 时使用） */
+    public void updatePassword(int userId, String password) throws SQLException {
+        String sql = "UPDATE user SET password = ? WHERE id = ?";
+        Connection conn = null;
+        PreparedStatement ps = null;
+        try {
+            conn = DBUtil.getConnection();
+            ps = conn.prepareStatement(sql);
+            ps.setString(1, password);
+            ps.setInt(2, userId);
+            ps.executeUpdate();
+        } finally {
+            DBUtil.close(ps, conn);
+        }
+    }
+
     /** 结果集 -> 实体映射 */
     private User mapRow(ResultSet rs) throws SQLException {
         User user = new User();
