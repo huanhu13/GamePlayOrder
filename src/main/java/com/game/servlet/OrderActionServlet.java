@@ -58,7 +58,7 @@ public class OrderActionServlet extends HttpServlet {
             throws ServletException, IOException {
         User loginUser = (User) req.getSession().getAttribute("loginUser");
         try {
-            req.setAttribute("orderList", new OrderService().listForUser(loginUser));
+            req.setAttribute("orderList", new OrderService().listForUser(loginUser, null));
         } catch (Exception ignored) { }
         req.getRequestDispatcher("/order_list.jsp").forward(req, resp);
     }
