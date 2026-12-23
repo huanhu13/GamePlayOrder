@@ -18,19 +18,27 @@
 ## 2. 初始化数据库
 
 ```bash
-mysql -uroot -p --default-character-set=utf8mb4 -e "source sql/gameplayorder.sql"
+mysql -uroot -p --default-character-set=utf8mb4 < db/schema.sql
+mysql -uroot -p --default-character-set=utf8mb4 < db/seed.sql
 ```
 
-脚本会 `DROP DATABASE IF EXISTS gameplayorder` 后重建，并写入 5 张表与演示数据
-（8 个账号、6 位陪玩师、2 笔示例订单、1 条结算）。**重复执行会清空已有数据。**
+- `db/schema.sql`：建库、5 张表、唯一约束、外键、8 个索引与 `CHECK(score BETWEEN 1 AND 5)`；
+  不写数据，可重复执行（`CREATE TABLE IF NOT EXISTS`）。
+- `db/seed.sql`：演示数据——8 个账号（口令均 `123456`，PBKDF2 摘要）、7 位陪玩师
+  （1 位待审）、4 笔不同状态的订单、1 条评价、1 条结算。**重复执行会重复插入，先清库再跑。**
+
+分开两个脚本的原因是"结构"与"数据"的生命周期不同：上线只跑 schema，演示才跑 seed。
 
 验证：
 
 ```sql
 USE gameplayorder;
 SELECT COUNT(*) FROM user;      -- 8
-SELECT COUNT(*) FROM playmate;  -- 6
+SELECT COUNT(*) FROM playmate;  -- 7
+SELECT COUNT(*) FROM orders;    -- 4
 ```
+
+更完整的复现步骤见 `docs/部署/部署说明.md`。
 
 ## 3. 配置数据库连接
 
