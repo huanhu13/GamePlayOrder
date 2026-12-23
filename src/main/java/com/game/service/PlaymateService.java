@@ -4,8 +4,11 @@ import com.game.dao.PlaymateDao;
 import com.game.dao.UserDao;
 import com.game.entity.Playmate;
 import com.game.entity.User;
+import com.game.util.DBUtil;
 
 import java.math.BigDecimal;
+import java.sql.Connection;
+import java.sql.SQLException;
 import java.util.List;
 
 /**
@@ -26,6 +29,20 @@ public class PlaymateService {
         }
         if (isEmpty(area)) {
             throw new IllegalArgumentException("大区/段位不能为空");
+        }
+        gameName = gameName.trim();
+        area = area.trim();
+        if (gameName.length() > 20) {
+            throw new IllegalArgumentException("擅长游戏不能超过 20 个字符");
+        }
+        if (area.length() > 30) {
+            throw new IllegalArgumentException("大区/段位不能超过 30 个字符");
+        }
+        if (intro != null) {
+            intro = intro.trim();
+            if (intro.length() > 120) {
+                throw new IllegalArgumentException("个人简介不能超过 120 个字");
+            }
         }
         BigDecimal priceVal;
         try {
@@ -53,11 +70,16 @@ public class PlaymateService {
 
     /**
      * 管理员审核陪玩师申请
+     *
+     * <p>"改申请状态"与"升级用户角色"必须同时生效：只改前者会让陪玩师能出现在大厅、
+     * 但账号角色仍是普通用户（无法接单）；只改后者会让用户拥有陪玩师菜单却没有资质记录。
+     * 因此两步放在同一事务里（ADR-005 的同一套做法）。</p>
+     *
      * @param pass true=通过，false=驳回
      */
     public void audit(User admin, int playmateId, boolean pass) throws Exception {
         // ---------- 权限校验 ----------
-        if (admin.getRole() != 2) {
+        if (admin == null || admin.getRole() != 2) {
             throw new IllegalArgumentException("只有管理员才能审核");
         }
         Playmate p = playmateDao.findById(playmateId);
@@ -67,11 +89,36 @@ public class PlaymateService {
         if (p.getStatus() != 0) {
             throw new IllegalArgumentException("该申请已审核过，不能重复操作");
         }
-        // ---------- 更新审核状态 ----------
-        playmateDao.updateStatus(playmateId, pass ? 1 : 2);
-        // 审核通过时，将关联用户角色升级为陪玩师(1)
-        if (pass) {
-            userDao.updateRole(p.getUserId(), 1);
+        // ---------- 事务：申请状态 + 用户角色 ----------
+        Connection conn = null;
+        try {
+            conn = DBUtil.getConnection();
+            conn.setAutoCommit(false);
+            playmateDao.updateStatus(conn, playmateId, pass ? 1 : 2);
+            if (pass) {
+                // 审核通过时，将关联用户角色升级为陪玩师(1)
+                userDao.updateRole(conn, p.getUserId(), 1);
+            }
+            conn.commit();
+        } catch (Exception e) {
+            if (conn != null) {
+                try {
+                    conn.rollback();
+                } catch (SQLException ignored) {
+                }
+            }
+            throw e;
+        } finally {
+            if (conn != null) {
+                try {
+                    conn.setAutoCommit(true);
+                } catch (SQLException ignored) {
+                }
+                try {
+                    conn.close();
+                } catch (SQLException ignored) {
+                }
+            }
         }
     }
 
