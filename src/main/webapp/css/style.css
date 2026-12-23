@@ -355,8 +355,13 @@ input[type="datetime-local"] { color-scheme: dark; }
     background: linear-gradient(135deg,#7c5cff,#22d3ee);
     box-shadow: 0 6px 18px rgba(124,92,255,.4);
 }
-.sorts { display: flex; gap: 6px; }
-.sort-btn {
+/* 订单列表状态筛选条：与大厅筛选保持同一视觉语言 */
+.filter-bar {
+    display: flex; gap: 8px; flex-wrap: wrap;
+    margin: 4px 4px 18px;
+}
+.filter-bar .chip { text-decoration: none; }
+.sorts { display: flex; gap: 6px; }.sort-btn {
     padding: 6px 14px; border-radius: 8px; font-size: 12px; cursor: pointer;
     color: #9aa7c4; background: transparent; border: 1px solid rgba(255,255,255,.1);
 }

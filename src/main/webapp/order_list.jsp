@@ -20,6 +20,24 @@
         <div class="msg">${msg}</div>
     </c:if>
 
+    <%-- 状态筛选：服务端按 status 参数查询，非法值自动退化为全部 --%>
+    <div class="filter-bar">
+        <a class="chip ${empty status ? 'active' : ''}"
+           href="${pageContext.request.contextPath}/order/list">全部</a>
+        <a class="chip ${status == 0 ? 'active' : ''}"
+           href="${pageContext.request.contextPath}/order/list?status=0">待接单</a>
+        <a class="chip ${status == 1 ? 'active' : ''}"
+           href="${pageContext.request.contextPath}/order/list?status=1">已接单</a>
+        <a class="chip ${status == 2 ? 'active' : ''}"
+           href="${pageContext.request.contextPath}/order/list?status=2">进行中</a>
+        <a class="chip ${status == 3 ? 'active' : ''}"
+           href="${pageContext.request.contextPath}/order/list?status=3">待评价</a>
+        <a class="chip ${status == 4 ? 'active' : ''}"
+           href="${pageContext.request.contextPath}/order/list?status=4">已完成</a>
+        <a class="chip ${status == 5 ? 'active' : ''}"
+           href="${pageContext.request.contextPath}/order/list?status=5">已取消</a>
+    </div>
+
     <c:forEach var="o" items="${orderList}">
         <%-- 进度节点数：0待接单 1已接单 2进行中 3待评价 4已完成 --%>
         <c:set var="step" value="${o.status == 0 ? 1 : (o.status == 1 ? 2 : (o.status == 2 ? 3 : 4))}"/>
