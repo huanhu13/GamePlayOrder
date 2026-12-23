@@ -64,22 +64,33 @@ public class OrderDao {
         }
     }
 
-    /** 查询某用户的所有订单（按下单时间倒序） */
-    public List<Orders> listByUserId(int userId) throws SQLException {
-        String sql = BASE_SELECT + "WHERE o.user_id = ? ORDER BY o.order_time DESC";
-        return queryList(sql, userId);
+    /** 查询某用户的所有订单（按下单时间倒序），status 传 null 不筛状态 */
+    public List<Orders> listByUserId(int userId, Integer status) throws SQLException {
+        String sql = BASE_SELECT + "WHERE o.user_id = ?" + statusClause(status) + " ORDER BY o.order_time DESC";
+        return queryList(sql, userId, status);
     }
 
-    /** 查询某陪玩师（按关联用户 id）接到的所有订单 */
-    public List<Orders> listByPlaymateUserId(int playmateUserId) throws SQLException {
-        String sql = BASE_SELECT + "WHERE p.user_id = ? ORDER BY o.order_time DESC";
-        return queryList(sql, playmateUserId);
+    /** 查询某陪玩师（按关联用户 id）接到的所有订单，status 传 null 不筛状态 */
+    public List<Orders> listByPlaymateUserId(int playmateUserId, Integer status) throws SQLException {
+        String sql = BASE_SELECT + "WHERE p.user_id = ?" + statusClause(status) + " ORDER BY o.order_time DESC";
+        return queryList(sql, playmateUserId, status);
     }
 
-    /** 查询全部订单（管理员用） */
-    public List<Orders> listAll() throws SQLException {
-        String sql = BASE_SELECT + "ORDER BY o.order_time DESC";
-        return queryList(sql, null);
+    /** 查询全部订单（管理员用），status 传 null 不筛状态 */
+    public List<Orders> listAll(Integer status) throws SQLException {
+        String where = status == null ? "" : "WHERE o.status = ? ";
+        String sql = BASE_SELECT + where + "ORDER BY o.order_time DESC";
+        return queryList(sql, null, status);
+    }
+
+    /**
+     * 状态筛选片段
+     *
+     * <p>状态取值来自业务枚举（0~5），仍走占位符而不是拼字面量，
+     * 保证"状态筛选"和"游戏名筛选"使用同一套参数绑定方式，不引入拼接口子。</p>
+     */
+    private String statusClause(Integer status) {
+        return status == null ? "" : " AND o.status = ?";
     }
 
     /** 更新订单状态（不含完成时间） */
@@ -113,8 +124,52 @@ public class OrderDao {
         }
     }
 
-    /** 通用列表查询 */
-    private List<Orders> queryList(String sql, Integer param) throws SQLException {
+    /** 更新订单状态（事务内版本，连接由调用方持有） */
+    public void updateStatus(Connection conn, int id, int status) throws SQLException {
+        String sql = "UPDATE orders SET status = ? WHERE id = ?";
+        PreparedStatement ps = null;
+        try {
+            ps = conn.prepareStatement(sql);
+            ps.setInt(1, status);
+            ps.setInt(2, id);
+            ps.executeUpdate();
+        } finally {
+            if (ps != null) {
+                try {
+                    ps.close();
+                } catch (SQLException ignored) {
+                }
+            }
+        }
+    }
+
+    /**
+     * 统计某用户在 N 秒内对同一陪玩师提交的、尚未完成的订单数
+     *
+     * <p>用于拦截"连点两次下单"造成的重复订单：真实场景里前端重复提交、
+     * 用户回退再提交都会命中这条规则。</p>
+     */
+    public int countRecent(int userId, int playmateId, int seconds) throws SQLException {
+        String sql = "SELECT COUNT(*) FROM orders WHERE user_id = ? AND playmate_id = ? " +
+                "AND status IN (0, 1, 2, 3) AND order_time > DATE_SUB(NOW(), INTERVAL ? SECOND)";
+        Connection conn = null;
+        PreparedStatement ps = null;
+        ResultSet rs = null;
+        try {
+            conn = DBUtil.getConnection();
+            ps = conn.prepareStatement(sql);
+            ps.setInt(1, userId);
+            ps.setInt(2, playmateId);
+            ps.setInt(3, seconds);
+            rs = ps.executeQuery();
+            return rs.next() ? rs.getInt(1) : 0;
+        } finally {
+            DBUtil.close(rs, ps, conn);
+        }
+    }
+
+    /** 通用列表查询：第一个参数可为 null（管理员查全部），第二个参数为状态筛选 */
+    private List<Orders> queryList(String sql, Integer ownerParam, Integer status) throws SQLException {
         Connection conn = null;
         PreparedStatement ps = null;
         ResultSet rs = null;
@@ -122,8 +177,12 @@ public class OrderDao {
         try {
             conn = DBUtil.getConnection();
             ps = conn.prepareStatement(sql);
-            if (param != null) {
-                ps.setInt(1, param);
+            int idx = 1;
+            if (ownerParam != null) {
+                ps.setInt(idx++, ownerParam);
+            }
+            if (status != null) {
+                ps.setInt(idx, status);
             }
             rs = ps.executeQuery();
             while (rs.next()) {
