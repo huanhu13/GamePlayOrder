@@ -34,6 +34,28 @@ public class SettlementDao {
         }
     }
 
+    /** 新增结算记录（事务内版本，连接由调用方持有） */
+    public void insert(Connection conn, Settlement s) throws SQLException {
+        String sql = "INSERT INTO settlement (order_id, total_money, platform_rate, playmate_income, settle_time) " +
+                "VALUES (?, ?, ?, ?, NOW())";
+        PreparedStatement ps = null;
+        try {
+            ps = conn.prepareStatement(sql);
+            ps.setInt(1, s.getOrderId());
+            ps.setBigDecimal(2, s.getTotalMoney());
+            ps.setBigDecimal(3, s.getPlatformRate());
+            ps.setBigDecimal(4, s.getPlaymateIncome());
+            ps.executeUpdate();
+        } finally {
+            if (ps != null) {
+                try {
+                    ps.close();
+                } catch (SQLException ignored) {
+                }
+            }
+        }
+    }
+
     /** 查询全部结算记录（联表取订单号、陪玩师昵称） */
     public List<Settlement> listAll() throws SQLException {
         String sql = "SELECT s.*, o.order_no, pu.nickname AS playmate_nickname " +

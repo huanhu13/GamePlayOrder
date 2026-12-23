@@ -136,20 +136,53 @@ public class PlaymateDao {
         }
     }
 
-    /** 根据评价表重算陪玩师平均评分 */
-    public void refreshAvgScore(int playmateId) throws SQLException {
-        String sql = "UPDATE playmate SET avg_score = " +
-                "(SELECT IFNULL(AVG(score), 0) FROM review WHERE playmate_id = ?) WHERE id = ?";
-        Connection conn = null;
+    /** 更新审核状态（事务内版本，连接由调用方持有） */
+    public void updateStatus(Connection conn, int id, int status) throws SQLException {
+        String sql = "UPDATE playmate SET status = ? WHERE id = ?";
         PreparedStatement ps = null;
         try {
+            ps = conn.prepareStatement(sql);
+            ps.setInt(1, status);
+            ps.setInt(2, id);
+            ps.executeUpdate();
+        } finally {
+            if (ps != null) {
+                try {
+                    ps.close();
+                } catch (SQLException ignored) {
+                }
+            }
+        }
+    }
+
+    /** 根据评价表重算陪玩师平均评分 */
+    public void refreshAvgScore(int playmateId) throws SQLException {
+        Connection conn = null;
+        try {
             conn = DBUtil.getConnection();
+            refreshAvgScore(conn, playmateId);
+        } finally {
+            DBUtil.close(null, conn);
+        }
+    }
+
+    /** 根据评价表重算平均评分（事务内版本，连接由调用方持有） */
+    public void refreshAvgScore(Connection conn, int playmateId) throws SQLException {
+        String sql = "UPDATE playmate SET avg_score = " +
+                "(SELECT IFNULL(AVG(score), 0) FROM review WHERE playmate_id = ?) WHERE id = ?";
+        PreparedStatement ps = null;
+        try {
             ps = conn.prepareStatement(sql);
             ps.setInt(1, playmateId);
             ps.setInt(2, playmateId);
             ps.executeUpdate();
         } finally {
-            DBUtil.close(ps, conn);
+            if (ps != null) {
+                try {
+                    ps.close();
+                } catch (SQLException ignored) {
+                }
+            }
         }
     }
 
